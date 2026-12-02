@@ -1,5 +1,7 @@
 # Human setup: connect Supercanary in OpenClaw
 
+This setup is optional for anonymous creation: see [anonymous publishing](anonymous.md) to create a 24-hour app a person can claim without login. Use these steps only for account-connected MCP access.
+
 Use an OpenClaw installation with native `openclaw mcp` commands and a Supercanary account. Installing this skill from ClawHub does not connect the account. The account owner runs the commands below in their own terminal on the machine hosting OpenClaw, outside agent tools and chat. This is a human setup reference, not a sequence for the agent to execute. No Supercanary API key, client secret or token copied into a configuration file is required.
 
 ## Keep authentication outside the model
