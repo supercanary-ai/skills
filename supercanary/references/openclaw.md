@@ -38,7 +38,7 @@ This setup uses one operator's OAuth account. Use it in that person's private ag
    openclaw mcp status --verbose
    ```
 
-   Then ask the agent: **“Use Supercanary to list my tools.”** A successful `list_tools` call proves authenticated access; an empty list is valid for a new account. Before building, call `get_building_instructions` through the connected tools. Status alone does not prove a working connection.
+   Then ask the agent: **“List my Supercanary apps.”** A successful `list_tools` call proves authenticated access; an empty list is valid for a new account. Before building, call `get_building_instructions` through the connected tools. Status alone does not prove a working connection.
 
 ## If it does not connect
 
@@ -48,6 +48,6 @@ This setup uses one operator's OAuth account. Use it in that person's private ag
 - Authentication succeeded but tools are missing: start a fresh agent session. A long-running Gateway may need its own restart/reload; the CLI's `mcp reload` does not refresh another process. The owner decides whether and when to restart their Gateway; the agent must not do it under this skill.
 - Wrong account or stale authorization: the owner can run `openclaw mcp logout supercanary`, then repeat login with the intended account. This disconnects that client's saved credentials.
 
-The connection can publish and edit account-owned tool code. It does not expose saved business records or uploaded file contents through MCP. Sharing data between apps still requires separate, explicit entity-mapping approval.
+The connection can publish and edit account-owned app code. It does not expose saved business records or uploaded file contents through MCP. Sharing data between apps still requires separate, explicit entity-mapping approval.
 
 References: [OpenClaw MCP commands](https://docs.openclaw.ai/cli/mcp/registry), [OAuth and callbacks](https://docs.openclaw.ai/cli/mcp/transports). Checked 2026-12-02; these instructions are documentation-verified, not an end-to-end OpenClaw login certification.
