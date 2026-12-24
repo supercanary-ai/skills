@@ -102,10 +102,21 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--describe", action="store_true", help="print preparation arguments offline")
     modes.add_argument("--ticket-stdin", action="store_true", help="read one prepared ticket JSON from stdin")
+    parser.add_argument("--collaboration-id", help="scope preparation to an accepted MCP collaboration UUID")
     parser.add_argument("files", nargs="+", type=Path)
     options = parser.parse_args()
     token = os.environ.get("SUPERCANARY_MCP_ACCESS_TOKEN")
     ticket = None
+    collaboration_id = options.collaboration_id
+    if collaboration_id is not None:
+        if options.ticket_stdin:
+            raise Failure("--collaboration-id cannot be combined with --ticket-stdin.")
+        try:
+            parsed_id = str(uuid.UUID(collaboration_id))
+        except ValueError:
+            raise Failure("--collaboration-id must be a canonical UUID.") from None
+        if parsed_id != collaboration_id:
+            raise Failure("--collaboration-id must be a canonical UUID.")
     if options.ticket_stdin:
         if len(options.files) != 1:
             raise Failure("A ticket is for one file only.")
@@ -117,6 +128,8 @@ def main():
         raise Failure("No client authentication. Use --describe and --ticket-stdin with connected MCP.")
     for index, path in enumerate(options.files, start=1):
         kind, args, data = describe(path)
+        if collaboration_id is not None:
+            args = {**args, "collaboration_id": collaboration_id}
         if options.describe:
             output = {"name": f"prepare_tool_{kind}_upload", "arguments": args}
         else:

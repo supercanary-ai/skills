@@ -742,22 +742,52 @@ function createStore({ dataPath = null, ephemeral = false, getManifest, usersCon
     receipts: {},
     sequence: 0
   });
+  const isPlainObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const storeKeys = new Set(['state', 'records', 'joined', 'receipts', 'sequence']);
 
   let db = empty();
-  if (!ephemeral && dataPath && fs.existsSync(dataPath)) {
+  if (!ephemeral && dataPath) {
+    let raw = null;
     try {
-      const loaded = JSON.parse(fs.readFileSync(dataPath, 'utf8'));
-      if (loaded && typeof loaded === 'object') {
-        db = {
-          state: loaded.state && typeof loaded.state === 'object' ? loaded.state : { data: {}, revision: 0 },
-          records: loaded.records && typeof loaded.records === 'object' ? loaded.records : {},
-          joined: loaded.joined && typeof loaded.joined === 'object' ? loaded.joined : {},
-          receipts: loaded.receipts && typeof loaded.receipts === 'object' ? loaded.receipts : {},
-          sequence: Number.isSafeInteger(loaded.sequence) ? loaded.sequence : 0
-        };
+      raw = fs.readFileSync(dataPath, 'utf8');
+    } catch (err) {
+      if (err && err.code === 'ENOENT') {
+        raw = null;
+      } else {
+        throw new Error(`Failed to read data file "${dataPath}": ${err.message || err}`);
       }
-    } catch {
-      db = empty();
+    }
+
+    if (raw !== null) {
+      let loaded;
+      try {
+        loaded = JSON.parse(raw);
+      } catch (err) {
+        throw new Error(`Refusing to overwrite malformed data file "${dataPath}": ${err.message}`);
+      }
+
+      const validShape =
+        isPlainObject(loaded) &&
+        Object.keys(loaded).length === storeKeys.size &&
+        Object.keys(loaded).every(k => storeKeys.has(k)) &&
+        isPlainObject(loaded.state) &&
+        isPlainObject(loaded.state.data) &&
+        Number.isSafeInteger(loaded.state.revision) &&
+        loaded.state.revision >= 0 &&
+        isPlainObject(loaded.records) &&
+        Object.values(loaded.records).every(Array.isArray) &&
+        isPlainObject(loaded.joined) &&
+        isPlainObject(loaded.receipts) &&
+        Number.isSafeInteger(loaded.sequence) &&
+        loaded.sequence >= 0;
+
+      if (!validShape) {
+        throw new Error(
+          `Refusing to overwrite unrecognized data file "${dataPath}": expected a Supercanary local runner store.`
+        );
+      }
+
+      db = loaded;
     }
   }
 

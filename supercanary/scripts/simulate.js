@@ -32,8 +32,9 @@ function parse(html) {
     && [...clean.matchAll(/([a-zA-Z-]+)\s*\(/g)].every(m=>functions.includes(m[1].toLowerCase())), 'Unsupported CSS');
   manifest ??= {};
   const {collections={},access}=manifest;
-  const keys='collections assets storage capabilities access connections completion completion_files'.split(' ');
+  const keys='background_color collections assets storage capabilities access connections completion completion_files'.split(' ');
   check(Object.keys(manifest).every(k=>keys.includes(k)) && Object.keys(collections).length<=20,'Invalid manifest');
+  check(manifest.background_color===undefined || (typeof manifest.background_color==='string' && /^#[0-9a-fA-F]{6}$/.test(manifest.background_color)),'Invalid manifest');
   check(!access || Object.keys(access).length===Object.keys(collections).length,'Access mismatch');
   for(const [name,s] of Object.entries(collections)){
     const fields=Object.keys(s.properties);
@@ -172,6 +173,37 @@ function runtime({manifest,ids},fixture,renderer,check){
   const {collections={},access={}}=manifest;
   const contract=config?.contract, receipts=new Map(), ui=Object.create(null);
   const graphics=renderer(ids,fixture.assets||{}), handlers=[], timers=[];
+  const isPlain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  let allowedViews=null, allowedActions=null;
+  if(config?.roles!==undefined){
+    check(isPlain(contract?.views)&&isPlain(contract?.actions),'Invalid role config');
+    const roles=config.roles;
+    const roleNames=isPlain(roles)?Object.keys(roles):[];
+    check(isPlain(roles)&&roleNames.length>=1&&roleNames.length<=10&&Object.hasOwn(roles,'user'),'Invalid role config');
+    const onJoin=config.on_join?.action;
+    for(const name of roleNames){
+      const spec=roles[name];
+      check(/^[a-z][a-z0-9_]{0,31}$/.test(name)&&name!=='owner'&&name!=='agent'&&isPlain(spec),'Invalid role config');
+      const specKeys=Object.keys(spec);
+      check(specKeys.length===2&&Object.hasOwn(spec,'views')&&Object.hasOwn(spec,'actions'),'Invalid role config');
+      for(const kind of ['views','actions']){
+        const list=spec[kind];
+        check(Array.isArray(list)&&list.length<=10&&new Set(list).size===list.length&&
+          list.every(item=>typeof item==='string'&&Object.hasOwn(contract[kind],item)),'Invalid role config');
+      }
+      check(spec.views.length+spec.actions.length>0&&!spec.actions.includes(onJoin),'Invalid role config');
+    }
+  }
+  if(user){
+    const role=user.role??'user';
+    if(config?.roles!==undefined){
+      check(typeof role==='string'&&Object.hasOwn(config.roles,role),'Unknown player role');
+      allowedViews=new Set(config.roles[role].views);
+      allowedActions=new Set(config.roles[role].actions);
+    } else {
+      check(role==='user','Unknown player role');
+    }
+  }
   let sequence=0;
   const keys=new Set(Object.values(db).flat().map(r=>r.id));
   function nextId(){
@@ -275,13 +307,13 @@ function runtime({manifest,ids},fixture,renderer,check){
     async current(){check(user,'No player');return {user:structuredCloneLocal(user),app_id:'local'};},
     async requestId(){return 'request-'+(++sequence);},
     async view(name){
-      const v=contract?.views[name];check(user&&v,'View denied');
+      const v=contract?.views[name];check(user&&v&&(!allowedViews||allowedViews.has(name)),'View denied');
       const c=scope(v.collection);
       check(v.fields.every(f=>c.read.includes(f)),'View denied');
       return {records:rows(v.collection).filter(c.match).slice(0,v.limit).map(r=>pick(r,v.fields)),next:null};
     },
     async act(name,input,id){
-      check(user&&id&&name!==config.on_join?.action,'Action denied');
+      check(user&&id&&name!==config.on_join?.action&&(!allowedActions||allowedActions.has(name)),'Action denied');
       if(!receipts.has(id)){
         const before=structuredCloneLocal(db);
         try{execute(name,input);}catch(e){for(const k of Object.keys(db))delete db[k];Object.assign(db,before);throw e;}
