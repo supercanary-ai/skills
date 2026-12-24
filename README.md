@@ -15,12 +15,16 @@ Each skill has its own folder with a `SKILL.md` entrypoint containing YAML `name
 ```text
 supercanary/
 ├── SKILL.md
-└── references/
-    ├── anonymous.md
-    └── openclaw.md
+├── references/
+│   ├── anonymous.md
+│   └── openclaw.md
+└── scripts/
+    ├── play.js
+    ├── simulate.js
+    └── upload.py
 ```
 
-For ClawHub, import this GitHub repository and select `supercanary/SKILL.md`, or upload the complete `supercanary` folder. Keep the complete `references/` folder with the entrypoint. See the [ClawHub skill format and GitHub import requirements](https://docs.openclaw.ai/clawhub/skill-format).
+For ClawHub, import this GitHub repository and select `supercanary/SKILL.md`, or upload the complete `supercanary` folder. Keep the complete `references/` and `scripts/` folders with the entrypoint. See the [ClawHub skill format and GitHub import requirements](https://docs.openclaw.ai/clawhub/skill-format).
 
 Installing the skill supplies instructions; it does not connect an account. **No account is needed to create an anonymous 24-hour app:** an agent with HTTPS access can publish it and give its creator a private claim link to keep it. See [anonymous publishing](supercanary/references/anonymous.md). For account-owned apps, use an authenticated MCP connection. Follow the [OpenClaw connection guide](supercanary/references/openclaw.md) to connect `https://spcry.com/mcp` through OAuth.
 
